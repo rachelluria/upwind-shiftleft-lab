@@ -1,0 +1,32 @@
+name: Upwind IaC test
+on:
+  pull_request:
+    paths:
+      - "iac-test/**"
+      - ".github/workflows/upwind-iac-test.yml"
+permissions:
+  contents: read
+jobs:
+  iac-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan IaC and report to Upwind
+        env:
+          UPWIND_CLIENT_ID: ${{ secrets.UPWIND_CLIENT_ID }}
+          UPWIND_CLIENT_SECRET: ${{ secrets.UPWIND_CLIENT_SECRET }}
+          BRANCH: ${{ github.head_ref }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          curl -fsSL https://releases.upwind.io/shiftleft/stable/linux/amd64/shiftleft-linux-amd64 -o "$RUNNER_TEMP/shiftleft"
+          chmod +x "$RUNNER_TEMP/shiftleft"
+          "$RUNNER_TEMP/shiftleft" file --filename=./iac-test \
+            --scan-sca=false --scan-iac=true \
+            --full-details \
+            --source=GITHUB_ACTIONS \
+            --repository="https://github.com/$GITHUB_REPOSITORY" \
+            --branch="$BRANCH" --commit-sha="$COMMIT" \
+            --initiator="$GITHUB_ACTOR" \
+            --fail-on-scan-error \
+            --upwind-client-id="$UPWIND_CLIENT_ID" \
+            --upwind-client-secret="$UPWIND_CLIENT_SECRET"
